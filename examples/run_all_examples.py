@@ -6,6 +6,10 @@ import bsdf_shade_local_file
 import cma_double_vision_horizontal
 import cma_double_vision_vertical
 import cma_single_vision
+import compound_product_pane_thickness
+import compound_product_coating
+import compound_product_laminate
+import compound_product_glazing_system
 import deflection
 import environmental_conditions_user_defined
 import glass_double_layer_igsdb_product

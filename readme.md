@@ -54,9 +54,10 @@ All pillar data structs (`CylindricalPillar`, `SphericalPillar`, `PillarData`, `
 		1. [Supported Solid Layer Types](#Supported-solid-layer-types)
 	5. [Gaps](#Gaps)
 	6. [BSDF (Bidirectional scattering distribution function) Calculations](#BSDF-Calculations)
-	7. [Example Use Cases](#Example-Use-Cases)
+	7. [Compound products](#Compound-products)
+	8. [Example Use Cases](#Example-Use-Cases)
 		1. [Examples](#Examples) 
-	8. [pywincalc objects](#pywincalc-objects)
+	9. [pywincalc objects](#pywincalc-objects)
 		1. [GlazingSystem](#GlazingSystem)
 		2. [Optical Results](#Optical-Results)
 			1. [Matrix Optical Results](#Matrix-Optical-Results)
@@ -68,18 +69,18 @@ All pillar data structs (`CylindricalPillar`, `SphericalPillar`, `PillarData`, `
 			2. [Custom gases](#Custom-gases)
 			3. [Gas mixtures](#Gas-mixtures)
 		5. [Pydoc Class Documentation](#Pydoc-Class-Documentation)
-	9. [CMA](#CMA)
+	10. [CMA](#CMA)
 		1. [Context and Background](#Context-and-Background)
 		2. [THERM](#THERM)
 		3. [CMA Calculations](#CMA-Calculations)
 		4. [CMA Examples](#CMA-Examples)
-	10. [Migrating from version 1](#Migrating-from-version-1)
+	11. [Migrating from version 1](#Migrating-from-version-1)
 		1.	[Migrating Glazing_System](#Migrating-Glazing_System)
 		2.	[Migrating Results](#Migrating-Results)
 			1. [Migrating Optical Results](#Migrating-Optical-Results)
 			2. [Migrating Thermal Results](#Migrating-Thermal-Results)
-	11. [IGSDB v2 JSON format](#IGSDB-v2-JSON-format) 
-	12. [Changelog](#Changelog) 
+	12. [IGSDB v2 JSON format](#IGSDB-v2-JSON-format) 
+	13. [Changelog](#Changelog) 
 
 
 ### Requirements
@@ -240,6 +241,66 @@ However it is possible to use BSDF calculations for a system with no shading pro
 
 If a glazing system is given a BSDF hemisphere as a parameter it will always use that for optical calculations.
 
+### Compound products
+
+A measured product such as a coated pane or a laminate consists of components: interfaces (a bare glass surface, a coating) and bulk layers (the glass, an interlayer).  pywincalc can take a measured product apart into its components (deconstruction) and put a new product together from components (construction).  This is the calculation that the Optics program uses to change the thickness of a pane, to move a coating to another glass and to build laminates.
+
+The calculation works with spectra only.  It does not use an optical standard, and the result is not a glazing system.  A constructed product can be used as a layer of a glazing system, see the last example below.
+
+#### Spectra and measured products
+
+- `Series`: one spectrum.  It is made from a list of wavelengths in microns and a list of values of the same length: `pywincalc.Series(wavelengths=[0.5, 0.6], values=[0.9, 0.8])`.  The lists are read with `wavelengths()` and `values()`.
+- `ExternalProperties`: the properties of a whole product.  `Tf` and `Tb` are the transmittance for light from the front and from the back, `Rf` and `Rb` are the reflectance of the front and of the back side.  Each one is a `Series`.
+- `external_properties(product)`: the measured properties of a product that was read with `parse_optics_file`, `parse_json_file` or `parse_json`.
+- `thickness_meters(product)`: the thickness of such a product in meters.
+- `at_common_wavelengths(products)`: all products of one calculation must be given at the same wavelengths.  This function returns the given products at one set of wavelengths.  The set holds every wavelength of every product inside the range that all products cover.  Values in between are interpolated linearly.
+
+#### Components
+
+- `Bulk`: a bulk layer.  `tau` is its internal transmittance, the part of the light that passes through the layer once without being absorbed.  `thickness` is its thickness and `medium` is what it is made of (`Medium.Glass` or `Medium.PVB`).  `at_thickness(new_thickness)` returns the same material at another thickness.
+- `Interface`: the boundary between two media, for example a bare glass surface or a coating.  It has a `front` and a `back` side.  Each side has a transmittance `t`, a reflectance `r` and the `medium` it touches (`Medium.Air`, `Medium.Glass` or `Medium.PVB`).  `flipped()` returns the interface seen from its other side.
+- `Monolithic`: the result of the deconstruction of an uncoated pane.  `surface_reflectance` is the reflectance of one bare surface and `bulk` is the glass.  `uncoated_interface(substrate)` returns the bare surface as an `Interface`.
+
+#### Deconstruction
+
+| Function | Calculates |
+|---|---|
+| `deconstruct_monolithic(product)` | The surface and the glass of an uncoated pane, as a `Monolithic`.  Spectra and thickness are taken from the product. |
+| `measured.deconstruct_monolithic(thickness)` | The same, for properties that do not come from a product that was read. |
+| `measured.deconstruct_coating(substrate, coated_side)` | The coating of a coated pane, as an `Interface`.  `substrate` is the glass under the coating. |
+| `measured.deconstruct_interlayer(front, back, thickness)` | The interlayer of a laminate of two uncoated panes, as a `Bulk`. |
+| `measured.deconstruct_embedded_coating(front, back, interlayer, coated_pane)` | A coating that faces the interlayer of a laminate, as an `Interface`. |
+| `measured.deconstruct_double_monolithic(front, back)` | The interface between two thick layers that are in direct contact, as an `Interface`. |
+
+`measured` is the `ExternalProperties` of the measured product.
+
+Every deconstruction returns an object with two members.  `value` holds the result.  `diagnostics` holds one entry, with `wavelength` and `warning`, for every wavelength at which the measurement holds too little information, for example because the product is opaque there.  The warnings are the values of `DeconstructionWarning`.  A result outside the range from 0 to 1 is set to the closest of 0 and 1 and reported.
+
+The limits behind the warnings are those of Optics.  They can be changed with the optional argument `tolerances`, for example `pywincalc.Tolerances(clamp_to_physical=False)`.
+
+#### Construction
+
+A product is constructed from the front to the back.  The construction starts with the first interface.  Every `append` adds one bulk layer and the part behind it:
+
+```
+pane = surface.append(bulk=glass.bulk, part=surface)
+```
+
+The part behind the bulk layer is an `Interface`, an `ExternalProperties` (a part that is known only as a whole) or an `Assembly` (a part that was constructed before).  `append` with a bulk layer alone adds the bulk layer and an interface that does not reflect.  This is the interface between glass and an interlayer:
+
+```
+laminate = (front_surface
+            .append(bulk=front_glass)
+            .append(bulk=interlayer)
+            .append(bulk=back_glass, part=back_surface))
+```
+
+The result of `append` is an `Assembly`.  `external_properties()` calculates the properties of the constructed product.
+
+`append` compares the medium of the bulk layer with the media of the interfaces next to it.  An interface is turned if its other side has the medium of the bulk layer, so that a coating can be given from either side.  An interface between other media is refused with an error.
+
+`wavelength_data(properties)` returns the properties of a constructed product as the wavelength data of a `ProductDataOpticalNBand`, which can be used as a layer of a glazing system.
+
 ### Example use cases
 
 Since there are several ways of creating and combining layers plus different calculation options example scripts are provided in the [/example](https://github.com/LBNL-ETA/pyWinCalc/blob/main/examples/) directory.  
@@ -275,6 +336,10 @@ NOTE:  The igsdb examples require the python requests library and an API token f
 - [cma_single_vision.py](https://github.com/LBNL-ETA/pyWinCalc/blob/main/examples/cma_single_vision.py): Shows how to do a CMA calculation for a single-vision window and which results are available for CMA calculations.
 - [cma_double_vision_horizontal.py](https://github.com/LBNL-ETA/pyWinCalc/blob/main/examples/cma_double_vision_horizontal.py): Shows how to do a CMA calculation for a horizontal double-vision window and which results are available for CMA calculations.
 - [cma_double_vision_vertical.py](https://github.com/LBNL-ETA/pyWinCalc/blob/main/examples/cma_double_vision_vertical.py): Shows how to do a CMA calculation for a vertical double-vision window and which results are available for CMA calculations.
+- [compound_product_pane_thickness.py](https://github.com/LBNL-ETA/pyWinCalc/blob/main/examples/compound_product_pane_thickness.py): Shows how to deconstruct a measured uncoated pane and calculate it at another thickness.
+- [compound_product_coating.py](https://github.com/LBNL-ETA/pyWinCalc/blob/main/examples/compound_product_coating.py): Shows how to take the coating from a measured coated pane and calculate the coated pane at another thickness of the glass.
+- [compound_product_laminate.py](https://github.com/LBNL-ETA/pyWinCalc/blob/main/examples/compound_product_laminate.py): Shows how to construct a laminate from two measured panes and an interlayer.
+- [compound_product_glazing_system.py](https://github.com/LBNL-ETA/pyWinCalc/blob/main/examples/compound_product_glazing_system.py): Shows how to use a constructed product as a layer of a glazing system.
 - [deflection.py](https://github.com/LBNL-ETA/pyWinCalc/blob/main/examples/deflection.py): Shows how to enable and set deflection properties and which deflection results are available.
 - [environmental_conditions_user_defined.py](https://github.com/LBNL-ETA/pyWinCalc/blob/main/examples/environmental_conditions_user_defined.py): Shows how to create user-defined environmental conditions.
 - [gases.py](https://github.com/LBNL-ETA/pyWinCalc/blob/main/examples/gases.py): Shows how to create gases and gas mixtures from predefined gas types and custom gases created from gas properties.  Then shows how to uses those gases in gap layers for the glazing system.
