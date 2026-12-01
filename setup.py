@@ -36,6 +36,11 @@ class CMakeBuild(build_ext):
         cmake_args = ['-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=' + extdir,
                       '-DPYTHON_EXECUTABLE=' + sys.executable]
 
+        # Development mode: with the environment variable LBNL_LOCAL_SIBLINGS=ON the sibling
+        # working copy ../WinCalc is built instead of the pinned remote version.
+        if os.environ.get('LBNL_LOCAL_SIBLINGS', '').upper() in ('ON', '1', 'TRUE'):
+            cmake_args += ['-DLBNL_LOCAL_SIBLINGS=ON']
+
         cfg = 'Debug' if self.debug else 'Release'
         build_args = ['--config', cfg]
 

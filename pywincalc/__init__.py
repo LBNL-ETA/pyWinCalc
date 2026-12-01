@@ -31,7 +31,12 @@ from wincalcbindings import (
     parse_json, parse_json_file, parse_optics_file, parse_thmx_file, parse_thmx_string,
     forced_ventilation_gap, is_closed,
     ThermalReport, ThermalReportEnvironment, ThermalReportGap, ThermalReportSolidLayer, ThermalReportSurface,
-    save_thermal_report, thermal_report, thermal_report_to_json, thermal_report_to_xml
+    save_thermal_report, thermal_report, thermal_report_to_json, thermal_report_to_xml,
+    Assembly, AssemblySegment, Bulk, BulkWithDiagnostics, DeconstructionWarning, Diagnostic, ExternalProperties,
+    Interface, InterfaceSide, InterfaceWithDiagnostics, Medium, Monolithic, MonolithicWithDiagnostics,
+    ReflectanceChoice, Series, Tolerances,
+    at_common_wavelengths, common_wavelengths, deconstruct_monolithic, external_properties, non_reflecting_interface, thickness_meters,
+    uncoated_interface, wavelength_data
 )
 
 @deprecation.deprecated(deprecated_in="3.0.0", removed_in="4.0.0",

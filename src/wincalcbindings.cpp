@@ -15,6 +15,7 @@
 #include "bindings/bsdf_bindings.h"
 #include "bindings/layers_bindings.h"
 #include "bindings/report_bindings.h"
+#include "bindings/compound_product_bindings.h"
 
 namespace py = pybind11;
 
@@ -34,4 +35,5 @@ PYBIND11_MODULE(wincalcbindings, mod) {
   register_bsdf_bindings(mod);
   register_layers_bindings(mod);
   register_report_bindings(mod);
+  register_compound_product_bindings(mod);
 }

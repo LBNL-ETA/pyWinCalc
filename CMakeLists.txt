@@ -25,6 +25,7 @@ pybind11_add_module(${target_name}
     src/bindings/bsdf_bindings.cpp
     src/bindings/layers_bindings.cpp
     src/bindings/report_bindings.cpp
+    src/bindings/compound_product_bindings.cpp
 )
 
 target_compile_features(${target_name} PUBLIC cxx_std_17)

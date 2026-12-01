@@ -1,14 +1,26 @@
 cmake_minimum_required( VERSION 3.5 )
 
-set(WinCalc_INCLUDE_DIRS "${CMAKE_BINARY_DIR}/WinCalc-src/include")
-include_directories(${WinCalc_INCLUDE_DIRS})
+# Development mode: with LBNL_LOCAL_SIBLINGS=ON and a working copy of WinCalc next to this
+# folder (../WinCalc), that working copy is built instead of the pinned remote version. The
+# flag is a cache variable, so WinCalc resolves its own dependencies from siblings as well.
+option(LBNL_LOCAL_SIBLINGS "Build WinCalc from the sibling working copy ../WinCalc" OFF)
 
-# Download and create Windows Calculation Engine library
-configure_file(CMakeLists-WinCalc.txt.in WinCalc-download/CMakeLists.txt)
-execute_process(COMMAND ${CMAKE_COMMAND} -G "${CMAKE_GENERATOR}" .
-  WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/WinCalc-download)
-execute_process(COMMAND ${CMAKE_COMMAND} --build .
-  WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/WinCalc-download)
- 
-add_subdirectory(${CMAKE_BINARY_DIR}/WinCalc-src)
+if(LBNL_LOCAL_SIBLINGS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../WinCalc/CMakeLists.txt")
+    set(WinCalc_INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/../WinCalc/include")
+    include_directories(${WinCalc_INCLUDE_DIRS})
+    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../WinCalc" "${CMAKE_BINARY_DIR}/WinCalc-build")
+else()
+    set(WinCalc_INCLUDE_DIRS "${CMAKE_BINARY_DIR}/WinCalc-src/include")
+    include_directories(${WinCalc_INCLUDE_DIRS})
+
+    # Download and create Windows Calculation Engine library
+    configure_file(CMakeLists-WinCalc.txt.in WinCalc-download/CMakeLists.txt)
+    execute_process(COMMAND ${CMAKE_COMMAND} -G "${CMAKE_GENERATOR}" .
+      WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/WinCalc-download)
+    execute_process(COMMAND ${CMAKE_COMMAND} --build .
+      WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/WinCalc-download)
+
+    add_subdirectory(${CMAKE_BINARY_DIR}/WinCalc-src)
+endif()
+
 set(WinCalc_LIB "${CMAKE_SHARED_LIBRARY_PREFIX}WinCalc${CMAKE_SHARED_LIBRARY_SUFFIX}")
