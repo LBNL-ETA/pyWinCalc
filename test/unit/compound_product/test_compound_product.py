@@ -141,7 +141,8 @@ def test_append_of_a_bulk_layer_alone():
     surface = pywincalc.uncoated_interface(substrate=glass)
 
     two_panes = surface.append(bulk=glass.bulk).append(bulk=glass.bulk, part=surface)
-    thick_pane = surface.append(bulk=glass.bulk.at_thickness(new_thickness=0.006), part=surface)
+    thick_pane = surface.append(
+        bulk=glass.bulk.at_thickness(new_thickness=0.006).value, part=surface)
 
     assert len(two_panes.segments()) == 2
     assert two_panes.external_properties().Tf.values() == pytest.approx(
@@ -173,11 +174,27 @@ def test_unphysical_coating_has_its_own_warning():
 def test_bulk_at_another_thickness():
     bulk = pywincalc.Bulk(tau=series([0.9, 0.8]), thickness=3.0)
 
-    thicker = bulk.at_thickness(new_thickness=6.0)
+    thicker = bulk.at_thickness(new_thickness=6.0).value
 
     assert thicker.thickness == pytest.approx(6.0, abs=TOL)
     assert thicker.tau.values() == pytest.approx([0.81, 0.64], abs=TOL)
     assert bulk.tau.values() == [0.9, 0.8]
+
+
+# A reduction of the thickness is not reliable where the layer absorbs strongly.
+# Input:  bulk layer with tau = 0.9 and 0.3 at the thickness 6
+# Output: at the thickness 3 one warning, at the wavelength with tau = 0.3 (below the limit
+#         0.328); at the thickness 12 no warning
+def test_reduction_of_thickness_warns_where_the_layer_absorbs_strongly():
+    bulk = pywincalc.Bulk(tau=series([0.9, 0.3]), thickness=6.0)
+
+    thinner = bulk.at_thickness(new_thickness=3.0)
+    thicker = bulk.at_thickness(new_thickness=12.0)
+
+    assert [diagnostic.wavelength for diagnostic in thinner.diagnostics] == [0.6]
+    assert thinner.diagnostics[0].warning == (
+        pywincalc.DeconstructionWarning.InsensitiveThicknessReduction)
+    assert thicker.diagnostics == []
 
 
 def test_interface_between_other_media_is_refused():

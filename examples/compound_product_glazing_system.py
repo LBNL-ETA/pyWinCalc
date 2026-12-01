@@ -8,7 +8,7 @@ clear_3: pywincalc.ProductData = pywincalc.parse_optics_file("products/CLEAR_3.D
 glass: pywincalc.Monolithic = pywincalc.deconstruct_monolithic(product=clear_3).value
 surface: pywincalc.Interface = pywincalc.uncoated_interface(substrate=glass)
 thicker_pane: pywincalc.ExternalProperties = surface.append(
-    bulk=glass.bulk.at_thickness(new_thickness=0.006), part=surface).external_properties()
+    bulk=glass.bulk.at_thickness(new_thickness=0.006).value, part=surface).external_properties()
 
 # wavelength_data gives the spectra in the form of a layer. The other data of the layer are not
 # results of the construction and are stated here. The emissivities and the infrared

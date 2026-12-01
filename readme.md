@@ -257,7 +257,7 @@ The calculation works with spectra only.  It does not use an optical standard, a
 
 #### Components
 
-- `Bulk`: a bulk layer.  `tau` is its internal transmittance, the part of the light that passes through the layer once without being absorbed.  `thickness` is its thickness and `medium` is what it is made of (`Medium.Glass` or `Medium.PVB`).  `at_thickness(new_thickness)` returns the same material at another thickness.
+- `Bulk`: a bulk layer.  `tau` is its internal transmittance, the part of the light that passes through the layer once without being absorbed.  `thickness` is its thickness and `medium` is what it is made of (`Medium.Glass` or `Medium.PVB`).  `at_thickness(new_thickness)` gives the same material at another thickness.  Like a deconstruction it returns an object with `value` and `diagnostics`: a reduction of the thickness is not reliable at wavelengths at which the layer absorbs strongly.
 - `Interface`: the boundary between two media, for example a bare glass surface or a coating.  It has a `front` and a `back` side.  Each side has a transmittance `t`, a reflectance `r` and the `medium` it touches (`Medium.Air`, `Medium.Glass` or `Medium.PVB`).  `flipped()` returns the interface seen from its other side.
 - `Monolithic`: the result of the deconstruction of an uncoated pane.  `surface_reflectance` is the reflectance of one bare surface and `bulk` is the glass.  `uncoated_interface(substrate)` returns the bare surface as an `Interface`.
 

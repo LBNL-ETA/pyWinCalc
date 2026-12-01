@@ -30,7 +30,7 @@ coating: pywincalc.Interface = coated.deconstruct_coating(
 # surface behind it.
 bare_surface: pywincalc.Interface = pywincalc.uncoated_interface(substrate=glass)
 thinner_coated_pane: pywincalc.ExternalProperties = coating.append(
-    bulk=glass.bulk.at_thickness(new_thickness=0.003), part=bare_surface).external_properties()
+    bulk=glass.bulk.at_thickness(new_thickness=0.003).value, part=bare_surface).external_properties()
 
 wavelengths: list[float] = thinner_coated_pane.Tf.wavelengths()
 index: int = wavelengths.index(0.55)

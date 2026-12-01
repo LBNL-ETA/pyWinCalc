@@ -63,7 +63,8 @@ namespace
           .value("UnphysicalInterlayerClamped", Warning::UnphysicalInterlayerClamped)
           .value("InsensitiveCoatingSubstrateSide", Warning::InsensitiveCoatingSubstrateSide)
           .value("InsensitiveCoatingInterlayerSide", Warning::InsensitiveCoatingInterlayerSide)
-          .value("InsensitiveInterlayer", Warning::InsensitiveInterlayer);
+          .value("InsensitiveInterlayer", Warning::InsensitiveInterlayer)
+          .value("InsensitiveThicknessReduction", Warning::InsensitiveThicknessReduction);
 
         py::enum_<ReflectanceChoice>(mod, "ReflectanceChoice")
           .value("Front", ReflectanceChoice::Front)
@@ -117,7 +118,10 @@ namespace
 
     void register_components(py::module & mod)
     {
-        py::class_<Bulk>(mod, "Bulk")
+        py::class_<Bulk> bulkClass(mod, "Bulk");
+        // The result type is registered before the function that returns it.
+        register_with_diagnostics<Bulk>(mod, "BulkWithDiagnostics");
+        bulkClass
           .def(py::init([](const CSeries & tau,
                            const double thickness,
                            const std::optional<Medium> & medium) {
@@ -129,7 +133,10 @@ namespace
           .def_readwrite("tau", &Bulk::tau)
           .def_readwrite("thickness", &Bulk::thickness)
           .def_readwrite("medium", &Bulk::medium)
-          .def("at_thickness", &Bulk::atThickness, py::arg("new_thickness"));
+          .def("at_thickness",
+               &Bulk::atThickness,
+               py::arg("new_thickness"),
+               py::arg_v("tolerances", Tolerances{}, "Tolerances()"));
 
         py::class_<InterfaceSide>(mod, "InterfaceSide")
           .def(py::init([](const CSeries & t, const CSeries & r, const std::optional<Medium> & medium) {
@@ -246,7 +253,6 @@ namespace
           .def_readwrite("back", &Interface::back)
           .def("flipped", &Interface::flipped);
 
-        register_with_diagnostics<Bulk>(mod, "BulkWithDiagnostics");
         register_with_diagnostics<Monolithic>(mod, "MonolithicWithDiagnostics");
         register_with_diagnostics<Interface>(mod, "InterfaceWithDiagnostics");
 

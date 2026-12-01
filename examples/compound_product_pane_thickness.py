@@ -16,7 +16,7 @@ surface: pywincalc.Interface = pywincalc.uncoated_interface(substrate=glass)
 # A product is constructed from the front to the back: the front surface, then the glass
 # together with the surface behind it. The thickness is in meters.
 thicker_pane: pywincalc.ExternalProperties = surface.append(
-    bulk=glass.bulk.at_thickness(new_thickness=0.006), part=surface).external_properties()
+    bulk=glass.bulk.at_thickness(new_thickness=0.006).value, part=surface).external_properties()
 
 # The result has four spectra: Tf and Tb (transmittance from the front and from the back),
 # Rf and Rb (reflectance of the front and of the back side). Wavelengths are in microns.
