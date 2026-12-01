@@ -80,14 +80,14 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [macos-14]
+        os: [macos-latest]
 
     env:
       SYSTEM_VERSION_COMPAT: 0
       CIBW_ARCHS_MACOS: "arm64"
       CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-* cp314-*"
       CIBW_BUILD_VERBOSITY: 1
-      CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=11
+      CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=13.3
       CIBW_TEST_REQUIRES: pytest
       CIBW_TEST_COMMAND: "pytest -ra -vv {project}/test --junitxml={project}/test-results/junit.xml"
     steps:
@@ -135,7 +135,7 @@ jobs:
       CIBW_ARCHS_MACOS: "x86_64"
       CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-* cp314-*"
       CIBW_BUILD_VERBOSITY: 1
-      CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=10.15
+      CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=13.3
       CIBW_TEST_REQUIRES: pytest
       CIBW_TEST_COMMAND: "pytest -ra -vv {project}/test --junitxml={project}/test-results/junit.xml"
     steps:
