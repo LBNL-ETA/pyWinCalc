@@ -55,13 +55,19 @@ namespace
         using CompoundProduct::Warning;
         py::enum_<Warning>(mod, "DeconstructionWarning")
           .value("OpaqueLayer", Warning::OpaqueLayer)
+          .value("OpaquePane", Warning::OpaquePane)
           .value("OpaqueSubstrate", Warning::OpaqueSubstrate)
+          .value("OpaqueLaminate", Warning::OpaqueLaminate)
+          .value("OpaqueLaminateLayer", Warning::OpaqueLaminateLayer)
+          .value("OpaqueThickLayer", Warning::OpaqueThickLayer)
           .value("NoData", Warning::NoData)
           .value("UnphysicalClamped", Warning::UnphysicalClamped)
           .value("UnphysicalCoatingClamped", Warning::UnphysicalCoatingClamped)
           .value("UnphysicalEmbeddedCoatingClamped", Warning::UnphysicalEmbeddedCoatingClamped)
           .value("UnphysicalInterlayerClamped", Warning::UnphysicalInterlayerClamped)
           .value("InsensitiveCoatingSubstrateSide", Warning::InsensitiveCoatingSubstrateSide)
+          .value("InsensitiveEmbeddedCoatingSubstrateSide",
+                 Warning::InsensitiveEmbeddedCoatingSubstrateSide)
           .value("InsensitiveCoatingInterlayerSide", Warning::InsensitiveCoatingInterlayerSide)
           .value("InsensitiveInterlayer", Warning::InsensitiveInterlayer)
           .value("InsensitiveThicknessReduction", Warning::InsensitiveThicknessReduction);
@@ -105,6 +111,37 @@ namespace
           .def_readwrite("interlayer_sensitivity_threshold",
                          &Tolerances::interlayerSensitivityThreshold)
           .def_readwrite("clamp_to_physical", &Tolerances::clampToPhysical);
+    }
+
+    //! Texts, classes and summary of the warnings (WinCalc src/compound_product_warnings.h).
+    void register_warning_messages(py::module & mod)
+    {
+        py::enum_<wincalc::Warning_Severity>(mod, "WarningSeverity")
+          .value("Warning", wincalc::Warning_Severity::WARNING)
+          .value("Severe", wincalc::Warning_Severity::SEVERE);
+
+        mod.def("warning_message",
+                &wincalc::warning_message,
+                py::arg("warning"),
+                "Text that describes a warning of the compound product functions.");
+        mod.def("warning_severity", &wincalc::warning_severity, py::arg("warning"));
+
+        using Count = wincalc::Warning_Count;
+        py::class_<Count>(mod, "WarningCount")
+          .def_readonly("warning", &Count::warning)
+          .def_readonly("wavelengths", &Count::wavelengths);
+
+        using Summary = wincalc::Warning_Summary;
+        py::class_<Summary>(mod, "WarningSummary")
+          .def_readonly("warnings", &Summary::warnings)
+          .def_readonly("severe", &Summary::severe)
+          .def_readonly("counts", &Summary::counts)
+          .def_readonly("recommendation", &Summary::recommendation);
+
+        mod.def("warning_summary",
+                &wincalc::warning_summary,
+                py::arg("diagnostics"),
+                "Summary of the diagnostics of one calculation.");
     }
 
     template<typename Value>
@@ -344,6 +381,7 @@ void register_compound_product_bindings(py::module & mod)
     register_series(mod);
     register_enumerations(mod);
     register_diagnostics(mod);
+    register_warning_messages(mod);
     register_components(mod);
     register_parts(mod);
     register_functions(mod);

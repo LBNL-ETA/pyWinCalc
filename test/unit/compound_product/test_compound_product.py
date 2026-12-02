@@ -197,6 +197,37 @@ def test_reduction_of_thickness_warns_where_the_layer_absorbs_strongly():
     assert thicker.diagnostics == []
 
 
+def test_every_warning_has_a_message_and_a_severity():
+    for warning in pywincalc.DeconstructionWarning.__members__.values():
+        assert pywincalc.warning_message(warning=warning) != ""
+        assert pywincalc.warning_severity(warning=warning) in (
+            pywincalc.WarningSeverity.Warning, pywincalc.WarningSeverity.Severe)
+
+
+# Input:  the coated pane of the test above: a coating that is limited to the range 0 to 1 at
+#         both wavelengths
+# Output: two severe entries of one warning, and the text of this warning
+def test_summary_of_the_warnings_of_a_calculation():
+    uncoated = pywincalc.ExternalProperties(Tf=series([0.80, 0.80]), Tb=series([0.80, 0.80]),
+                                            Rf=series([0.08, 0.08]), Rb=series([0.08, 0.08]))
+    coated = pywincalc.ExternalProperties(Tf=series([0.85, 0.85]), Tb=series([0.85, 0.85]),
+                                          Rf=series([0.08, 0.08]), Rb=series([0.08, 0.08]))
+    glass = uncoated.deconstruct_monolithic(thickness=0.003).value
+    result = coated.deconstruct_coating(substrate=glass, coated_side=pywincalc.Side.Back)
+
+    summary = pywincalc.warning_summary(diagnostics=result.diagnostics)
+
+    assert summary.warnings == 0
+    assert summary.severe == 2
+    assert len(summary.counts) == 1
+    assert summary.counts[0].warning == pywincalc.DeconstructionWarning.UnphysicalCoatingClamped
+    assert summary.counts[0].wavelengths == 2
+    assert summary.recommendation == "The calculation gave a few warnings."
+    assert pywincalc.warning_message(warning=summary.counts[0].warning) == (
+        "The calculated properties of the coating are outside the range from 0 to 1 at this "
+        "wavelength. They were limited to this range.")
+
+
 def test_interface_between_other_media_is_refused():
     glass = pywincalc.Bulk(tau=series([0.9, 0.9]), thickness=3.0, medium=pywincalc.Medium.Glass)
     air_to_pvb = pywincalc.non_reflecting_interface(wavelengths=WAVELENGTHS,

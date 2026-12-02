@@ -276,6 +276,16 @@ The calculation works with spectra only.  It does not use an optical standard, a
 
 Every deconstruction returns an object with two members.  `value` holds the result.  `diagnostics` holds one entry, with `wavelength` and `warning`, for every wavelength at which the measurement holds too little information, for example because the product is opaque there.  The warnings are the values of `DeconstructionWarning`.  A result outside the range from 0 to 1 is set to the closest of 0 and 1 and reported.
 
+`warning_message(warning)` returns a sentence that describes a warning, and `warning_severity(warning)` returns its class, `WarningSeverity.Warning` or `WarningSeverity.Severe`.  `warning_summary(diagnostics)` returns the number of entries of each class, the number of wavelengths for each warning in `counts`, and one sentence in `recommendation` that says how far the result can be relied on:
+
+```
+result = coated.deconstruct_coating(substrate=glass, coated_side=pywincalc.Side.Front)
+summary = pywincalc.warning_summary(diagnostics=result.diagnostics)
+print(summary.recommendation)
+for count in summary.counts:
+    print(count.wavelengths, pywincalc.warning_message(warning=count.warning))
+```
+
 The limits behind the warnings are those of Optics.  They can be changed with the optional argument `tolerances`, for example `pywincalc.Tolerances(clamp_to_physical=False)`.
 
 #### Construction

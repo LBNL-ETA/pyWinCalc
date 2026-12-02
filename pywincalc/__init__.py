@@ -34,9 +34,9 @@ from wincalcbindings import (
     save_thermal_report, thermal_report, thermal_report_to_json, thermal_report_to_xml,
     Assembly, AssemblySegment, Bulk, BulkWithDiagnostics, DeconstructionWarning, Diagnostic, ExternalProperties,
     Interface, InterfaceSide, InterfaceWithDiagnostics, Medium, Monolithic, MonolithicWithDiagnostics,
-    ReflectanceChoice, Series, Tolerances,
+    ReflectanceChoice, Series, Tolerances, WarningCount, WarningSeverity, WarningSummary,
     at_common_wavelengths, common_wavelengths, deconstruct_monolithic, external_properties, non_reflecting_interface, thickness_meters,
-    uncoated_interface, wavelength_data
+    uncoated_interface, warning_message, warning_severity, warning_summary, wavelength_data
 )
 
 @deprecation.deprecated(deprecated_in="3.0.0", removed_in="4.0.0",
